@@ -34,3 +34,48 @@
   document.querySelectorAll('[data-direction]').forEach(button=>button.addEventListener('pointerdown',()=>move(button.dataset.direction)));document.querySelector('#interact-game').addEventListener('click',interact);ui.start.addEventListener('click',()=>{if(state==='paused'){pause();}else if(state==='ready'||state==='gameover'){start();}else if(state==='capture'){capture();}});ui.pause.addEventListener('click',pause);ui.captureAction.addEventListener('click',capture);ui.captureClose.addEventListener('click',closeCapture);document.querySelector('#open-dex').addEventListener('click',()=>toggleDex(true));document.querySelector('#close-dex').addEventListener('click',()=>toggleDex(false));
   resetToReady();renderDex();
 })();
+(() => {
+  const archive = window.CV_ARCHIVE;
+  const aboutCopy = document.querySelector('#about .section-body p:nth-of-type(2)');
+  if (aboutCopy) {
+    aboutCopy.textContent = '이력서에 기재된 연구 경력은 Deep Machine Lab의 멀티모달 감정인식(2021.03–2021.12.31), 산업통상자원부 로봇 자연어 인식·감정 대화 기술 개발(2017.09–2021.11.30), 고려대학교 로봇 음성인식(2017.06–2019.08)입니다. 연구 관심 분야는 딥러닝, 멀티모달 감정인식, 음성인식, 영상처리이며, 추가 경력·연락처 공개 범위는 [사람 확인 필요]로 남깁니다.';
+  }
+  const contactCopy = document.querySelector('#contact > p:last-child');
+  if (contactCopy) {
+    contactCopy.innerHTML = '공개 연구 기록과 작업 노트는 <a href="https://dnlwldnl.tistory.com/" target="_blank" rel="noreferrer">Tistory</a>에서 확인할 수 있습니다.';
+  }
+  const count = document.querySelector('#dex-count');
+  const canvasWrap = document.querySelector('.adventure-canvas-wrap');
+  if (!archive || !count || !canvasWrap) return;
+  let shown = false;
+  const ending = document.createElement('div');
+  ending.className = 'ending-panel';
+  ending.hidden = true;
+  ending.setAttribute('role', 'dialog');
+  ending.setAttribute('aria-labelledby', 'ending-title');
+  const records = archive.monsters.map(monster => {
+    const entry = archive.entries[monster.entry];
+    return `<article class="ending-record"><strong>${entry.title}</strong><span>${entry.category} · ${entry.period}</span><small>${entry.tags.join(' · ')}</small></article>`;
+  }).join('');
+  ending.innerHTML = `<p class="eyebrow">The final page</p><h3 id="ending-title">모험이 끝났습니다</h3><p>모든 기억을 모았습니다. 이력서에서 확인된 기록을 정리했습니다.</p><div class="ending-records">${records}</div><div class="ending-actions"><button class="button button-gold ending-open-dex" type="button">도감 열기</button><button class="text-link ending-new-adventure" type="button">새 모험 시작</button></div>`;
+  canvasWrap.appendChild(ending);
+  ending.querySelector('.ending-open-dex').addEventListener('click', () => {
+    ending.hidden = true;
+    document.querySelector('#open-dex')?.click();
+  });
+  ending.querySelector('.ending-new-adventure').addEventListener('click', () => {
+    localStorage.removeItem('arcane-career-dex');
+    window.location.reload();
+  });
+  const showEnding = () => {
+    if (shown || count.textContent.trim() !== `${archive.monsters.length} / ${archive.monsters.length}`) return;
+    shown = true;
+    document.querySelector('#pause-game')?.click();
+    ending.hidden = false;
+  };
+  const endingTimer = window.setInterval(() => {
+    showEnding();
+    if (shown) window.clearInterval(endingTimer);
+  }, 200);
+  showEnding();
+})();
